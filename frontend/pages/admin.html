@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Aura Hotels</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="../index.html" class="navbar-brand text-gradient">Aura Admin</a>
+            <ul class="nav-links">
+                <li><a href="#" class="btn btn-secondary" onclick="app.logout()">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 3rem;">
+        <h2 style="margin-bottom: 2rem;">Dashboard Overview</h2>
+        
+        <div class="glass-card">
+            <h3>Recent Reservations</h3>
+            <div class="table-wrapper">
+                <table id="reservationsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Dynamic -->
+                        <tr><td colspan="7">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = app.getUser();
+            if (!user || user.role !== 'ADMIN') {
+                window.location.href = '../index.html';
+                return;
+            }
+
+            try {
+                const res = await app.authFetch(`${API_BASE}/reservations`);
+                const reservations = await res.json();
+                
+                const tbody = document.querySelector('#reservationsTable tbody');
+                
+                if (reservations.length === 0) {
+                     tbody.innerHTML = '<tr><td colspan="7">No reservations found.</td></tr>';
+                     return;
+                }
+
+                tbody.innerHTML = reservations.map(r => `
+                    <tr>
+                        <td>#${r.id}</td>
+                        <td>${r.room.roomNumber}</td>
+                        <td>${r.checkInDate}</td>
+                        <td>${r.checkOutDate}</td>
+                        <td>$${r.totalPrice}</td>
+                        <td><span class="badge ${r.status === 'CONFIRMED' ? 'available' : (r.status==='CANCELLED'?'booked':'maintenance')}">${r.status}</span></td>
+                        <td>
+                            ${r.status !== 'CANCELLED' ? `<button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size:0.8rem;" onclick="cancelBooking(${r.id})">Cancel</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                console.error("Failed to load admin data");
+            }
+        });
+
+        async function cancelBooking(id) {
+            if(!confirm("Are you sure you want to cancel this booking?")) return;
+            try {
+                const res = await app.authFetch(`${API_BASE}/reservations/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to cancel.');
+                }
+            } catch(e) {
+                alert('Error');
+            }
+        }
+    </script>
+</body>
+</html>

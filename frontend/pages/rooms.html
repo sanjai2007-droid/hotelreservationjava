@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rooms | Aura Hotels</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="../index.html" class="navbar-brand text-gradient">Aura Hotels</a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="rooms.html" class="active">Rooms</a></li>
+                <li id="nav-login"><a href="login.html" class="btn btn-primary" style="color: white">Login</a></li>
+                <li id="nav-logout" style="display: none;"><a href="#" class="btn btn-secondary" onclick="app.logout()">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 4rem;">
+        <h2>Find Your Perfect Room</h2>
+        <div class="glass-card" style="margin-bottom: 2rem;">
+            <form id="searchForm" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;" onsubmit="event.preventDefault(); app.searchRooms(this)">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Check In</label>
+                    <input type="date" name="checkIn" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Check Out</label>
+                    <input type="date" name="checkOut" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Check Availability</button>
+            </form>
+        </div>
+
+        <div id="roomsGrid" class="grid-container">
+            <!-- Dynamic Room Cards will be injected here via app.js -->
+            <p class="text-muted">Loading rooms...</p>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            app.updateNavState();
+            // Fetch all rooms initially
+            app.loadAllRooms();
+        });
+    </script>
+</body>
+</html>

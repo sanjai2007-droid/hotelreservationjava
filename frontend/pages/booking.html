@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmation | Aura Hotels</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="../index.html" class="navbar-brand text-gradient">Aura Hotels</a>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width: 600px; margin-top: 4rem;">
+        <div class="glass-card">
+            <h2 class="text-gradient">Confirm Your Booking</h2>
+            <div id="bookingAlert" class="alert"></div>
+            
+            <div id="bookingDetails" style="margin-bottom: 2rem;">
+                <p>Loading details...</p>
+            </div>
+
+            <button id="confirmBtn" class="btn btn-primary" onclick="confirmBooking()" style="width: 100%;">Confirm Booking</button>
+            <button class="btn btn-secondary" onclick="window.history.back()" style="width: 100%; margin-top: 1rem;">Cancel</button>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        const roomId = localStorage.getItem('bookingRoomId');
+        const dates = JSON.parse(localStorage.getItem('searchDates'));
+        
+        async function loadBookingDetails() {
+            if(!roomId || !dates) {
+                document.getElementById('bookingDetails').innerHTML = '<p class="text-danger">Invalid booking session. Please search rooms again.</p>';
+                document.getElementById('confirmBtn').style.display = 'none';
+                return;
+            }
+
+            try {
+                const rs = await fetch(`${API_BASE}/rooms/${roomId}`);
+                const room = await rs.json();
+
+                const inDate = new Date(dates.checkIn);
+                const outDate = new Date(dates.checkOut);
+                const days = (outDate - inDate) / (1000 * 60 * 60 * 24);
+                const total = days * room.price;
+
+                document.getElementById('bookingDetails').innerHTML = `
+                    <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
+                        <p><strong>Room:</strong> ${room.roomNumber} (${room.type})</p>
+                        <p><strong>Check In:</strong> ${dates.checkIn}</p>
+                        <p><strong>Check Out:</strong> ${dates.checkOut}</p>
+                        <p><strong>Nights:</strong> ${days}</p>
+                        <h3 style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">Total: <span class="text-gradient">$${total.toFixed(2)}</span></h3>
+                    </div>
+                `;
+            } catch(e) {
+                document.getElementById('bookingDetails').innerHTML = '<p>Error loading room details.</p>';
+            }
+        }
+
+        async function confirmBooking() {
+            const payload = {
+                roomId: parseInt(roomId),
+                checkInDate: dates.checkIn,
+                checkOutDate: dates.checkOut
+            };
+
+            const btn = document.getElementById('confirmBtn');
+            btn.disabled = true;
+            btn.textContent = "Processing...";
+
+            try {
+                const res = await app.authFetch(`${API_BASE}/reservations`, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    app.showAlert('bookingAlert', 'Booking Confirmed Successfully!', false);
+                    setTimeout(() => { window.location.href = 'rooms.html'; }, 2000);
+                } else {
+                    app.showAlert('bookingAlert', data.message || 'Failed to book');
+                    btn.disabled = false;
+                    btn.textContent = "Confirm Booking";
+                }
+            } catch (e) {
+                app.showAlert('bookingAlert', 'Connection error');
+                 btn.disabled = false;
+                btn.textContent = "Confirm Booking";
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadBookingDetails);
+    </script>
+</body>
+</html>
